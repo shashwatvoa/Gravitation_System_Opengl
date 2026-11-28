@@ -44,3 +44,8 @@ No additional installation is required.
 
 ```bash
 https://github.com/shashwatvoa/Gravitation_System_Opengl
+
+```
+```bash
+git clone https://shashwatxyz960@bitbucket.org/shashwatvoa/gravitation_system_opengl.git
+```
