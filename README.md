@@ -36,7 +36,6 @@ All required dependencies are already included in the repository:
 - glm
 
 No additional installation is required.
-why?????????????
 
 ---
 
