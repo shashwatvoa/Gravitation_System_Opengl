@@ -1,6 +1,6 @@
 # 🌌 Gravitational System (OpenGL)
 
-A simple gravitational simulation built using **OpenGL**, **GLFW**, and **GLAD** in C++.  
+A simple gravitational simulation built using **OpenGL**, **GLFW**, **GLM**, and **GLAD** in C++.  
 This project visualises basic gravitational interactions using modern OpenGL.
 
 ---
@@ -11,7 +11,7 @@ This project visualises basic gravitational interactions using modern OpenGL.
 - GLFW window/context management
 - GLAD for OpenGL function loading
 - Simple gravitational system simulation
-- Clean and portable project structure
+- GLM library for vectors, matrices, and transformations
 
 ---
 
