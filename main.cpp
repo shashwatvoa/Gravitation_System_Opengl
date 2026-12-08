@@ -281,7 +281,7 @@ int main() {
 
 		shaderProgram.setMat4("projection", projection);
 
-		//Glfw Time
+		//Glfw Time color rendering(vertices)
 		//float timeValue = glfwGetTime();
 		//float redValue = sin(timeValue) / 2.0f + 0.5f;
 		//int vertexColorLocation = glGetUniformLocation(currentProgram, "ourColor");
