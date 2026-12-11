@@ -28,14 +28,15 @@ To build and run this project, you need:
 
 ## 📦 Dependencies
 
-All required dependencies are already included in the repository:
+The project uses the following dependencies:
 
 - GLFW
 - GLAD
 - stb_image
-- glm
+- GLM
+- Dear ImGui (ImGui) for the graphical user interface
 
-No additional installation is required.
+See the project build configuration and dependency setup for the exact integration details.
 
 ---
 
@@ -44,9 +45,5 @@ No additional installation is required.
 1. Clone the repository:
 
 ```bash
-https://github.com/shashwatvoa/Gravitation_System_Opengl
-
-```
-```bash
-https://shashwatxyz960@bitbucket.org/shashwatvoa/gravitation_system_opengl.git
+git clone https://bitbucket.org/shashwatvoa/gravitation_system_opengl.git
 ```
