@@ -34,7 +34,7 @@ The project uses the following dependencies:
 - GLAD
 - stb_image
 - GLM
-- Dear ImGui (ImGui) for the graphical user interface
+- Dear ImGui (ImGui)
 
 See the project build configuration and dependency setup for the exact integration details.
 
