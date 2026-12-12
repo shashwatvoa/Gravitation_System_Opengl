@@ -1,3 +1,9 @@
+> **🚧 Project Under Development**
+>
+> This project is currently under active development. Some features and improvements are still in progress.
+>
+> **Expected Completion Date: 15 January 2027**
+
 # 🌌 Gravitational System (OpenGL)
 
 A simple gravitational simulation built using **OpenGL**, **GLFW**, **GLM**, and **GLAD** in C++.  
