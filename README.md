@@ -1,8 +1,15 @@
 > **🚧 Project Under Development**
 >
-> This project is currently under active development. Some features and improvements are still in progress.
+> This project is currently under active development. The following features and improvements are planned for the complete release.
 >
 > **Expected Completion Date: 15 January 2027**
+>
+> **Planned Features**
+> - **Collision System:** Realistic collision detection and response between celestial bodies.
+> - **Rotational Dynamics:** Simulation of angular velocity, rotation, and collision-induced rotational effects.
+> - **Gravitational System:** Physics-based gravitational interactions between multiple celestial bodies.
+> - **Space-Time Grid:** A visual representation of the curvature of space-time influenced by massive objects.
+> - **Complete Documentation:** Proper technical documentation covering architecture, physics implementation, rendering, controls, and setup instructions.
 
 # 🌌 Gravitational System (OpenGL)
 
