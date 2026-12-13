@@ -1,3 +1,16 @@
+> **🚧 Project Under Development**
+>
+> This project is currently under active development. The following features and improvements are planned for the complete release.
+>
+> **Expected Completion Date: 15 January 2027**
+>
+> **Planned Features**
+> - **Collision System:** Realistic collision detection and response between celestial bodies.
+> - **Rotational Dynamics:** Simulation of angular velocity, rotation, and collision-induced rotational effects.
+> - **Gravitational System:** Physics-based gravitational interactions between multiple celestial bodies.
+> - **Space-Time Grid:** A visual representation of the curvature of space-time influenced by massive objects.
+> - **Complete Documentation:** Proper technical documentation covering architecture, physics implementation, rendering, controls, and setup instructions.
+
 # 🌌 Gravitational System (OpenGL)
 
 A simple gravitational simulation built using **OpenGL**, **GLFW**, **GLM**, and **GLAD** in C++.  
@@ -19,7 +32,7 @@ This project visualises basic gravitational interactions using modern OpenGL.
 
 To build and run this project, you need:
 
-- **Visual Studio 2022-'26**
+- **Visual Studio 2022-2026**
 - **Desktop development with C++** workload installed
 - **Platform Toolset: v145 (or latest available)**
 - Windows SDK (installed with Visual Studio)
@@ -28,14 +41,15 @@ To build and run this project, you need:
 
 ## 📦 Dependencies
 
-All required dependencies are already included in the repository:
+The project uses the following dependencies:
 
 - GLFW
 - GLAD
 - stb_image
-- glm
+- GLM
+- Dear ImGui (ImGui)
 
-No additional installation is required.
+See the project build configuration and dependency setup for the exact integration details.
 
 ---
 
@@ -44,9 +58,5 @@ No additional installation is required.
 1. Clone the repository:
 
 ```bash
-https://github.com/shashwatvoa/Gravitation_System_Opengl
-
-```
-```bash
-https://shashwatxyz960@bitbucket.org/shashwatvoa/gravitation_system_opengl.git
+git clone https://bitbucket.org/shashwatvoa/gravitation_system_opengl.git
 ```
