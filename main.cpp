@@ -51,11 +51,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(
-        SCR_WIDTH, SCR_HEIGHT,
-        "Gravitation_System_OpenGL",
-        nullptr, nullptr
-    );
+    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "Gravitation_System_OpenGL", nullptr, nullptr);
 
     if (!window)
     {
@@ -83,22 +79,11 @@ int main()
 
     Shader shaderProgram("default.vert", "default.frag");
 
-    createSphere(
-        sphereVertices,
-        sphereIndices,
-        1.0f,
-        36,
-        18,
-        sphereVAO,
-        sphereVBO,
-        sphereEBO
-    );
+    createSphere(sphereVertices, sphereIndices, 1.0f, 36, 18, sphereVAO, sphereVBO, sphereEBO);
 
-    std::cout << "Sphere vertices: "
-        << sphereVertices.size() / 8 << '\n';
+    std::cout << "Sphere vertices: " << sphereVertices.size() / 8 << '\n';
 
-    std::cout << "Sphere indices: "
-        << sphereIndices.size() << '\n';
+    std::cout << "Sphere indices: " << sphereIndices.size() << '\n';
 
     while (!glfwWindowShouldClose(window))
     {
@@ -124,22 +109,12 @@ int main()
         shaderProgram.use();
 
         glm::mat4 model(1.0f);
-        model = glm::rotate(
-            model,
-            static_cast<float>(glfwGetTime()) *
-            glm::radians(30.0f),
-            glm::vec3(0.0f, 1.0f, 0.0f)
-        );
+        model = glm::rotate(model, static_cast<float>(glfwGetTime()) * glm::radians(30.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 
         glm::mat4 view = camera.GetViewMatrix();
 
-        glm::mat4 projection = glm::perspective(
-            glm::radians(camera.Zoom),
-            static_cast<float>(displayWidth) /
-            static_cast<float>(displayHeight),
-            0.1f,
-            100.0f
-        );
+        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), static_cast<float>(displayWidth) / static_cast<float>(displayHeight),
+            0.1f, 100.0f);
 
         shaderProgram.setMat4("model", model);
         shaderProgram.setMat4("view", view);
@@ -147,12 +122,7 @@ int main()
 
         glBindVertexArray(sphereVAO);
 
-        glDrawElements(
-            GL_TRIANGLES,
-            static_cast<GLsizei>(sphereIndices.size()),
-            GL_UNSIGNED_INT,
-            0
-        );
+        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(sphereIndices.size()), GL_UNSIGNED_INT, 0);
 
         glBindVertexArray(0);
 
