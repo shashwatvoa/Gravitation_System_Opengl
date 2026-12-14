@@ -8,12 +8,12 @@
 > - **Collision System:** Realistic collision detection and response between celestial bodies.
 > - **Rotational Dynamics:** Simulation of angular velocity, rotation, and collision-induced rotational effects.
 > - **Gravitational System:** Physics-based gravitational interactions between multiple celestial bodies.
-> - **Space-Time Grid:** A visual representation of the curvature of space-time influenced by massive objects.
+> - **Space-Time Grid:** A visual representation of the curvature of space-time influenced by massive objects influence.
 > - **Complete Documentation:** Proper technical documentation covering architecture, physics implementation, rendering, controls, and setup instructions.
 
 # 🌌 Gravitational System (OpenGL)
 
-A simple gravitational simulation built using **OpenGL**, **GLFW**, **GLM**, and **GLAD** in C++.  
+A simple gravitational simulation built using **OpenGL**, **GLFW**, **GLM**, **ImGui** and **GLAD** in C++.  
 This project visualises basic gravitational interactions using modern OpenGL.
 
 ---
