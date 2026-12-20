@@ -39,14 +39,13 @@ Linear and angular speed thresholds are 0.05; the sample sleeps a body after 1 s
 ## Required integration work
 1. Define `SphereState` in a new header.
 2. Put gravity and bounds in an explicit `PhysicsSettings` / `PhysicsWorld` owner.
-3. Remove or justify `MarchingCubes.h`: it was not present in the inspected repository tree and is not used by the pasted functions.
-4. Change `shaderClass.h` to the repository's `Shader.h`, or standardise naming.
-5. Reuse the existing `createSphere`; do not maintain duplicate mesh generators.
-6. Move physics functions into a physics source/header separate from rendering.
-7. Add body storage, update calls, and per-body rendering to the main loop.
-8. Add new source/header files to `OpenGL.vcxproj` and filters where required.
-9. Validate positive mass/radius and define static-body inverse-mass rules.
-10. Use a fixed physics timestep or accumulator.
+3. Change `shaderClass.h` to the repository's `Shader.h`, or standardise naming.
+4. Reuse the existing `createSphere`; do not maintain duplicate mesh generators.
+5. Move physics functions into a physics source/header separate from rendering.
+6. Add body storage, update calls, and per-body rendering to the main loop.
+7. Add new source/header files to `OpenGL.vcxproj` and filters where required.
+8. Validate positive mass/radius and define static-body inverse-mass rules.
+9. Use a fixed physics timestep or accumulator.
 
 ## Caveats to address
 - The sample divides by mass; zero/negative mass must be rejected or explicitly treated as an immovable body.
