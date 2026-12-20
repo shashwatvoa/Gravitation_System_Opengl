@@ -13,7 +13,7 @@
 
 # 🌌 Gravitational System (OpenGL)
 
-A simple gravitational simulation built using **OpenGL**, **GLFW**, **GLM**, **ImGui** and **GLAD** in C++.  
+A simple gravitational simulation built using **OpenGL**, **GLFW**, **GLM**, and **GLAD** in C++.
 This project visualises basic gravitational interactions using modern OpenGL.
 
 ---
@@ -32,31 +32,29 @@ This project visualises basic gravitational interactions using modern OpenGL.
 
 To build and run this project, you need:
 
-- **Visual Studio 2022-2026**
+- **Visual Studio 2022 or newer**
 - **Desktop development with C++** workload installed
-- **Platform Toolset: v145 (or latest available)**
-- Windows SDK (installed with Visual Studio)
+- **Platform Toolset: v143 (Visual Studio 2022 C++ toolset)**
+- Windows 10/11 SDK
 
 ---
 
 ## 📦 Dependencies
 
-The project uses the following dependencies:
+The project uses GLFW, GLAD, GLM, and stb_image.
 
-- GLFW
-- GLAD
-- stb_image
-- GLM
-- Dear ImGui (ImGui)
-
-See the project build configuration and dependency setup for the exact integration details.
+The repository includes the GLFW headers, GLAD loader, GLM headers, stb_image header, and a **64-bit Windows GLFW static library** under `Libraries/`. The Visual Studio solution is therefore configured for **x64 only**. The redundant `stb.cpp` implementation has been removed; `stb_image.cpp` is the single translation unit that defines `STB_IMAGE_IMPLEMENTATION`.
 
 ---
 
-## ⚙️ Build Instructions
+## ⚙️ Build on another Windows computer
 
-1. Clone the repository:
+1. Install Visual Studio 2022 or newer with the **Desktop development with C++** workload.
+2. Ensure the **MSVC v143 build tools** and a Windows 10/11 SDK are installed.
+3. Clone this repository and open `OpenGL.sln`.
+4. Select **x64** and **Debug** (or **Release**) in the Visual Studio toolbar.
+5. Build using **Build → Build Solution**, then run the `Gravitation_OpenGL` target.
 
-```bash
-git clone https://bitbucket.org/shashwatvoa/gravitation_system_opengl.git
-```
+Do not select Win32/x86: the committed `Libraries/lib/glfw3.lib` contains x86-64 objects. If Visual Studio reports that v143 is missing, open Visual Studio Installer → Modify → Individual components and install the MSVC v143 build tools.
+
+Run the executable with the repository root as its working directory because the shader files are loaded using relative paths (`default.vert` and `default.frag`).
