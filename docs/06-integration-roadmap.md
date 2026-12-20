@@ -19,7 +19,6 @@ This is a proposed sequence, not a statement that these tasks are complete.
 - [ ] Add quaternion rotation and constant-gravity integration.
 - [ ] Add floor/wall contacts, restitution, friction, and sphere-sphere impulses.
 - [ ] Add damping, sleep/wake behaviour, and tests.
-- [ ] Resolve `MarchingCubes.h` and `shaderClass.h` references.
 - [ ] Use fixed-step physics.
 
 ## Phase 4 — Improve collision robustness

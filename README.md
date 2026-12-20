@@ -45,5 +45,5 @@
 > Do not select Win32/x86: the committed GLFW library contains x86-64 objects. Run from the repository root because shader files are loaded using relative paths.
 >
 > ## Upcoming physics work
-> The separately supplied code covers solid-sphere inertia, quaternion rotation, constant gravity, plane contacts, friction/restitution impulses, sphere-sphere collision response, and sleeping. See [Physics System](docs/04-physics-system.md) for its dependencies, caveats, and integration plan. These features are not implemented until merged and tested.
+> The separately supplied code covers solid-sphere inertia, quaternion rotation, constant gravity, plane contacts, friction/restitution impulses, sphere-sphere collision response, and sleeping. See [Physics System](docs/04-physics-system.md) for its integration plan and numerical caveats. These features are not implemented until merged and tested.
 >
