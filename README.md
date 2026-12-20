@@ -1,60 +1,49 @@
 > **🚧 Project Under Development**
 >
-> This project is currently under active development. The following features and improvements are planned for the complete release.
+> This project is under active development. Planned features include collision response, rotational dynamics, mutual gravitational interactions, a space-time grid, and complete technical documentation.
 >
-> **Expected Completion Date: 15 January 2027**
+> **Expected completion date stated by the project:** 15 January 2027
 >
-> **Planned Features**
-> - **Collision System:** Realistic collision detection and response between celestial bodies.
-> - **Rotational Dynamics:** Simulation of angular velocity, rotation, and collision-induced rotational effects.
-> - **Gravitational System:** Physics-based gravitational interactions between multiple celestial bodies.
-> - **Space-Time Grid:** A visual representation of the curvature of space-time influenced by massive objects influence.
-> - **Complete Documentation:** Proper technical documentation covering architecture, physics implementation, rendering, controls, and setup instructions.
-
-# 🌌 Gravitational System (OpenGL)
-
-A simple gravitational simulation built using **OpenGL**, **GLFW**, **GLM**, and **GLAD** in C++.
-This project visualises basic gravitational interactions using modern OpenGL.
-
----
-
-## 🚀 Features
-
-- OpenGL-based rendering
-- GLFW window/context management
-- GLAD for OpenGL function loading
-- Simple gravitational system simulation
-- GLM library for vectors, matrices, and transformations
-
----
-
-## 🛠️ Requirements
-
-To build and run this project, you need:
-
-- **Visual Studio 2022 or newer**
-- **Desktop development with C++** workload installed
-- **Platform Toolset: v143 (Visual Studio 2022 C++ toolset)**
-- Windows 10/11 SDK
-
----
-
-## 📦 Dependencies
-
-The project uses GLFW, GLAD, GLM, and stb_image.
-
-The repository includes the GLFW headers, GLAD loader, GLM headers, stb_image header, and a **64-bit Windows GLFW static library** under `Libraries/`. The Visual Studio solution is therefore configured for **x64 only**. The redundant `stb.cpp` implementation has been removed; `stb_image.cpp` is the single translation unit that defines `STB_IMAGE_IMPLEMENTATION`.
-
----
-
-## ⚙️ Build on another Windows computer
-
-1. Install Visual Studio 2022 or newer with the **Desktop development with C++** workload.
-2. Ensure the **MSVC v143 build tools** and a Windows 10/11 SDK are installed.
-3. Clone this repository and open `OpenGL.sln`.
-4. Select **x64** and **Debug** (or **Release**) in the Visual Studio toolbar.
-5. Build using **Build → Build Solution**, then run the `Gravitation_OpenGL` target.
-
-Do not select Win32/x86: the committed `Libraries/lib/glfw3.lib` contains x86-64 objects. If Visual Studio reports that v143 is missing, open Visual Studio Installer → Modify → Individual components and install the MSVC v143 build tools.
-
-Run the executable with the repository root as its working directory because the shader files are loaded using relative paths (`default.vert` and `default.frag`).
+> # 🌌 Gravitational System (OpenGL)
+>
+> A C++ and OpenGL 3D simulation project using GLFW, GLAD, GLM, and GLSL.
+>
+> ## Documentation
+>
+> Start with [Project Overview](docs/01-overview.md):
+> - [Architecture](docs/02-architecture.md)
+> - [Build and Run](docs/03-getting-started.md)
+> - [Physics System and Proposed Integration](docs/04-physics-system.md)
+> - [Rendering and Camera](docs/05-rendering-and-camera.md)
+> - [Implementation Roadmap](docs/06-integration-roadmap.md)
+> - [Testing and Limitations](docs/07-testing-and-limitations.md)
+>
+> **Implementation status:** the inspected main branch contains the OpenGL window, camera, sphere mesh generation, and basic sphere rendering. The supplied rigid-sphere physics code is documented as proposed work; it is not yet connected to the main loop.
+>
+> ## Current features
+> - OpenGL 3.3 Core rendering
+> - GLFW window and input management
+> - GLAD function loading
+> - GLM vector and matrix operations
+> - Camera movement, mouse look, and zoom
+> - Indexed sphere mesh generation and rendering
+>
+> ## Requirements
+> - Visual Studio 2022 or newer
+> - Desktop development with C++ workload
+> - MSVC v143 and Windows 10/11 SDK
+> - x64 configuration
+>
+> ## Build on Windows
+> 1. Install Visual Studio with Desktop development with C++.
+> 2. Ensure v143 build tools and Windows SDK are installed.
+> 3. Clone the repository and open `OpenGL.sln`.
+> 4. Select x64 and Debug or Release.
+> 5. Build using **Build → Build Solution**.
+> 6. Run `Gravitation_OpenGL`.
+>
+> Do not select Win32/x86: the committed GLFW library contains x86-64 objects. Run from the repository root because shader files are loaded using relative paths.
+>
+> ## Upcoming physics work
+> The separately supplied code covers solid-sphere inertia, quaternion rotation, constant gravity, plane contacts, friction/restitution impulses, sphere-sphere collision response, and sleeping. See [Physics System](docs/04-physics-system.md) for its dependencies, caveats, and integration plan. These features are not implemented until merged and tested.
+>
