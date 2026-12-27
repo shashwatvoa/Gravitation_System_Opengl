@@ -8,6 +8,7 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 #include "Gravity.h"
 #include "Shader.h"
@@ -33,9 +34,11 @@ double simulationAccumulator = 0.0;
 
 constexpr float SIMULATION_SPEED = 1.0f;
 constexpr float FIXED_TIMESTEP = 1.0f / 120.0f;
-const int MAX_TRAIL_POINTS = 1000;
+constexpr int MAX_TRAIL_POINTS = 1000;
 
 bool firstMouse = true;
+bool simulationPaused = false;
+bool showTrails = true;
 
 std::vector<float> sphereVertices;
 std::vector<unsigned int> sphereIndices;
@@ -81,7 +84,9 @@ int main()
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+    // Keep the cursor visible so the ImGui controls can be used.
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
     {
@@ -102,31 +107,37 @@ int main()
     Shader shaderProgram("default.vert", "default.frag");
     Shader trailShader("trail.vert", "trail.frag");
 
-    createSphere(sphereVertices, sphereIndices, 0.5f, 36, 18, sphereVAO, sphereVBO, sphereEBO);
+    createSphere(
+        sphereVertices, sphereIndices, 0.5f, 36, 18,
+        sphereVAO, sphereVBO, sphereEBO
+    );
 
     glGenVertexArrays(1, &trailVAO);
     glGenBuffers(1, &trailVBO);
 
     glBindVertexArray(trailVAO);
     glBindBuffer(GL_ARRAY_BUFFER, trailVBO);
-
-    glBufferData(GL_ARRAY_BUFFER, MAX_TRAIL_POINTS * sizeof(glm::vec3), nullptr, GL_DYNAMIC_DRAW);
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        MAX_TRAIL_POINTS * sizeof(glm::vec3),
+        nullptr,
+        GL_DYNAMIC_DRAW
+    );
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
     glEnableVertexAttribArray(0);
-
     glBindVertexArray(0);
 
-    // Two-body orbit setup. The positions and velocities are relative
-    // to the centre of mass, which remains at the origin.
+    // Initial two-body orbit. Additional bodies can be created from ImGui.
     const float mass1 = 1.0f;
     const float mass2 = 5.0f;
     const float separation = 4.0f;
     const float orbitFactor = 0.8f;
-
     const float totalMass = mass1 + mass2;
 
-    float relativeOrbitSpeed = std::sqrt(GRAVITATIONAL_CONSTANT * totalMass / separation);
+    float relativeOrbitSpeed = std::sqrt(
+        GRAVITATIONAL_CONSTANT * totalMass / separation
+    );
     relativeOrbitSpeed *= orbitFactor;
 
     SphereState body1;
@@ -134,27 +145,33 @@ int main()
     body1.radius = 0.35f;
     body1.renderRadius = body1.radius;
     body1.position = glm::vec3(-mass2 / totalMass * separation, 0.0f, 0.0f);
-    body1.velocity = glm::vec3(0.0f, 0.0f, -mass2 / totalMass * relativeOrbitSpeed);
+    body1.velocity = glm::vec3(
+        0.0f, 0.0f, -mass2 / totalMass * relativeOrbitSpeed
+    );
 
     SphereState body2;
     body2.mass = mass2;
     body2.radius = 0.65f;
     body2.renderRadius = body2.radius;
     body2.position = glm::vec3(mass1 / totalMass * separation, 0.0f, 0.0f);
-    body2.velocity = glm::vec3(0.0f, 0.0f, mass1 / totalMass * relativeOrbitSpeed);
+    body2.velocity = glm::vec3(
+        0.0f, 0.0f, mass1 / totalMass * relativeOrbitSpeed
+    );
 
     spheres.push_back(body1);
     spheres.push_back(body2);
 
     for (const auto& sphere : spheres)
-    {
         sphereTrails.push_back({ sphere.position });
-    }
+
+    int selectedBody = 0;
+    float newBodyMass = 0.5f;
+    glm::vec3 newBodyPosition(0.0f, 0.0f, 4.0f);
+    glm::vec3 newBodyVelocity(2.0f, 0.0f, 0.0f);
 
     while (!glfwWindowShouldClose(window))
     {
         const float currentFrame = static_cast<float>(glfwGetTime());
-
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
         deltaTime = std::min(deltaTime, 0.016f);
@@ -170,6 +187,146 @@ int main()
             continue;
         }
 
+        // Start the ImGui frame and expose simulation controls.
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
+        ImGui::SetNextWindowSize(ImVec2(390.0f, 620.0f), ImGuiCond_FirstUseEver);
+        ImGui::Begin("Gravitational Simulation");
+
+        ImGui::Text("N-body gravitational simulator");
+        ImGui::Text("Bodies: %d", static_cast<int>(spheres.size()));
+        ImGui::Checkbox("Pause simulation", &simulationPaused);
+        ImGui::Checkbox("Show orbital trails", &showTrails);
+
+        if (ImGui::Button("Clear all trails"))
+        {
+            for (size_t i = 0; i < spheres.size(); ++i)
+            {
+                sphereTrails[i].clear();
+                sphereTrails[i].push_back(spheres[i].position);
+            }
+        }
+
+        ImGui::Separator();
+        ImGui::Text("Global physics");
+        ImGui::DragFloat(
+            "Gravity constant (G)",
+            &GRAVITATIONAL_CONSTANT,
+            0.1f, 0.01f, 1000.0f, "%.3f"
+        );
+
+        ImGui::Separator();
+        ImGui::Text("Body properties");
+
+        if (!spheres.empty())
+        {
+            if (selectedBody < 0)
+                selectedBody = 0;
+            if (selectedBody >= static_cast<int>(spheres.size()))
+                selectedBody = static_cast<int>(spheres.size()) - 1;
+
+            ImGui::SliderInt(
+                "Selected body",
+                &selectedBody,
+                0,
+                static_cast<int>(spheres.size()) - 1
+            );
+
+            SphereState& selected = spheres[static_cast<size_t>(selectedBody)];
+
+            ImGui::DragFloat("Mass", &selected.mass, 0.05f, 0.01f, 1000.0f, "%.3f");
+            if (selected.mass < 0.01f)
+                selected.mass = 0.01f;
+
+            ImGui::DragFloat3(
+                "Velocity (X, Y, Z)",
+                glm::value_ptr(selected.velocity),
+                0.02f,
+                -100.0f,
+                100.0f,
+                "%.3f"
+            );
+            ImGui::TextWrapped("Velocity changes are applied immediately to the selected body.");
+
+            if (ImGui::Button("Remove selected body") && !spheres.empty())
+            {
+                spheres.erase(spheres.begin() + selectedBody);
+                sphereTrails.erase(sphereTrails.begin() + selectedBody);
+
+                if (selectedBody >= static_cast<int>(spheres.size()) && !spheres.empty())
+                    selectedBody = static_cast<int>(spheres.size()) - 1;
+            }
+        }
+        else
+        {
+            ImGui::Text("No bodies in the simulation. Add one below.");
+        }
+
+        ImGui::Separator();
+        ImGui::Text("Add a gravitational body");
+
+        ImGui::DragFloat("New body mass", &newBodyMass, 0.05f, 0.01f, 1000.0f, "%.3f");
+        ImGui::DragFloat3(
+            "New body position",
+            glm::value_ptr(newBodyPosition),
+            0.05f
+        );
+        ImGui::DragFloat3(
+            "New body velocity",
+            glm::value_ptr(newBodyVelocity),
+            0.05f
+        );
+
+        if (ImGui::Button("Add body"))
+        {
+            SphereState newBody;
+            newBody.mass = std::max(newBodyMass, 0.01f);
+            newBody.radius = std::max(0.15f, std::min(0.8f, 0.2f + 0.08f * std::sqrt(newBody.mass)));
+            newBody.renderRadius = newBody.radius;
+            newBody.position = newBodyPosition;
+            newBody.velocity = newBodyVelocity;
+
+            spheres.push_back(newBody);
+            sphereTrails.push_back({ newBody.position });
+            selectedBody = static_cast<int>(spheres.size()) - 1;
+        }
+
+        ImGui::Separator();
+        ImGui::Text("Energy monitor");
+
+        const EnergyState energy = calculateEnergy(spheres);
+        ImGui::Text("Kinetic energy:   %.6f", energy.kinetic);
+        ImGui::Text("Potential energy: %.6f", energy.potential);
+        ImGui::Text("Total energy:     %.6f", energy.total);
+
+        ImGui::TextWrapped(
+            "Energy is calculated using the same softened gravitational potential "
+            "as the force calculation."
+        );
+
+        ImGui::End();
+
+        // Advance physics using a fixed timestep.
+        if (!simulationPaused)
+            simulationAccumulator += deltaTime * SIMULATION_SPEED;
+
+        while (!simulationPaused && simulationAccumulator >= FIXED_TIMESTEP)
+        {
+            updateGravitationalPhysics(spheres, FIXED_TIMESTEP);
+
+            for (size_t i = 0; i < spheres.size(); ++i)
+            {
+                sphereTrails[i].push_back(spheres[i].position);
+
+                if (sphereTrails[i].size() > MAX_TRAIL_POINTS)
+                    sphereTrails[i].erase(sphereTrails[i].begin());
+            }
+
+            simulationAccumulator -= FIXED_TIMESTEP;
+        }
+
         glClearColor(0.02f, 0.07f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -181,48 +338,19 @@ int main()
             100.0f
         );
 
+        if (showTrails)
+            renderTrails(trailShader, view, projection);
+
+        shaderProgram.use();
         shaderProgram.setMat4("view", view);
         shaderProgram.setMat4("projection", projection);
 
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
+        for (const auto& sphere : spheres)
+            renderSphere(shaderProgram, sphereVAO, sphereIndices, sphere);
 
-        ImGui::Begin("Gravitational Simulation");
-
-        ImGui::Text("Welcome to Gravity Simulation!");
-        ImGui::Text("ImGui is working!");
-
-        ImGui::End();
-
+        // Draw ImGui last so the controls stay visible over the 3D scene.
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-        simulationAccumulator += deltaTime * SIMULATION_SPEED;
-
-        while (simulationAccumulator >= FIXED_TIMESTEP)
-        {
-            updateGravitationalPhysics(spheres, FIXED_TIMESTEP);
-
-            for (size_t i = 0; i < spheres.size(); i++)
-            {
-                sphereTrails[i].push_back(spheres[i].position);
-
-                if (sphereTrails[i].size() > MAX_TRAIL_POINTS)
-                    sphereTrails[i].erase(sphereTrails[i].begin());
-            }
-
-            simulationAccumulator -= FIXED_TIMESTEP;
-        }
-
-        renderTrails(trailShader, view, projection);
-
-        shaderProgram.use();
-
-        for (const auto& sphere : spheres)
-        {
-            renderSphere(shaderProgram, sphereVAO, sphereIndices, sphere);
-        }
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -233,6 +361,10 @@ int main()
     glDeleteBuffers(1, &sphereEBO);
     glDeleteVertexArrays(1, &trailVAO);
     glDeleteBuffers(1, &trailVBO);
+
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
 
     glfwTerminate();
     return 0;
@@ -263,6 +395,10 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 
 void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 {
+    // Do not rotate the camera while the mouse is interacting with ImGui.
+    if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)
+        return;
+
     const float xpos = static_cast<float>(xposIn);
     const float ypos = static_cast<float>(yposIn);
 
@@ -284,30 +420,42 @@ void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
 {
+    if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)
+        return;
+
     camera.ProcessMouseScroll(static_cast<float>(yoffset));
 }
 
-void renderTrails(Shader& trailShader, const glm::mat4& view, const glm::mat4& projection)
+void renderTrails(
+    Shader& trailShader,
+    const glm::mat4& view,
+    const glm::mat4& projection)
 {
     trailShader.use();
-
     trailShader.setMat4("view", view);
     trailShader.setMat4("projection", projection);
 
     glBindVertexArray(trailVAO);
     glBindBuffer(GL_ARRAY_BUFFER, trailVBO);
-
     glLineWidth(2.0f);
 
-    for (size_t i = 0; i < sphereTrails.size(); i++)
+    for (size_t i = 0; i < sphereTrails.size(); ++i)
     {
-        if (sphereTrails[i].size() < 2) continue;
+        if (sphereTrails[i].size() < 2)
+            continue;
 
-        glBufferSubData(GL_ARRAY_BUFFER, 0,
+        glBufferSubData(
+            GL_ARRAY_BUFFER,
+            0,
             sphereTrails[i].size() * sizeof(glm::vec3),
-            sphereTrails[i].data());
+            sphereTrails[i].data()
+        );
 
-        glDrawArrays(GL_LINE_STRIP, 0, (GLsizei)sphereTrails[i].size());
+        glDrawArrays(
+            GL_LINE_STRIP,
+            0,
+            static_cast<GLsizei>(sphereTrails[i].size())
+        );
     }
 
     glBindVertexArray(0);
