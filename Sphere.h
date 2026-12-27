@@ -16,6 +16,9 @@ struct SphereState
     float mass = 1.0f;
     float radius = 0.5f;
     float renderRadius = 0.5f;
+
+    glm::vec3 color = glm::vec3(0.2f, 0.55f, 0.95f);
+    glm::vec3 trailColor = glm::vec3(0.2f, 0.8f, 1.0f);
 };
 
 void renderSphere(Shader& shader, unsigned int VAO, const std::vector<unsigned int>& indices, const SphereState& state);
