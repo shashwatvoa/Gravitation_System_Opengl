@@ -12,22 +12,29 @@ void createSphere(std::vector<float>& vertices, std::vector<unsigned int>& indic
     unsigned int& VAO, unsigned int& VBO, unsigned int& EBO);
 
 struct SphereState {
-    glm::vec3 position = glm::vec3(0.0f, 10.0f, 0.0f);
-    glm::vec3 velocity = glm::vec3(0.0f, 0.0f, 0.0f);
-    float mass = 1.0f;
-    float radius = 1.0f;
+    glm::vec3 position = glm::vec3(0.0f);
+    float radius = 0.5f;
+    float renderRadius = 0.5f;
 
-    glm::vec3 angularVelocity = glm::vec3(0.0f); // Radian per second
+    // Existing physics values for collision and rotation
+    glm::vec3 velocity = glm::vec3(0.0f);
+    float mass = 1.0f;
+
+    glm::vec3 angularVelocity = glm::vec3(0.0f);
     glm::quat orientation = glm::quat(1, 0, 0, 0);
 
-    float inertia;
-    float invInertia;
+    float inertia = 0.0f;
+    float invInertia = 0.0f;
+
+    // Real SI physics values
+    glm::dvec3 physicsPositionMeters = glm::dvec3(0.0);
+    glm::dvec3 physicsVelocityMps = glm::dvec3(0.0);
+    double physicalMassKg = 1.0;
+    double physicalRadiusMeters = 1.0;
 
     bool isSleeping = false;
     float sleepTimer = 0.0f;
 };
-
-const glm::vec3 gravity = glm::vec3(0.0f, -9.81f, 0.0f);
 
 void updateSpherePhysics(SphereState& state, float deltaTime);
 
