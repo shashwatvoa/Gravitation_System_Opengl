@@ -1,12 +1,17 @@
 #version 330 core
 
 out vec4 FragColor;
-in float hemisphereSide;
 
-uniform vec3 sphereColor;
+in float hemisphereSide;
 
 void main()
 {
-    float sideShade = hemisphereSide >= 0.0 ? 1.0 : 0.78;
-    FragColor = vec4(sphereColor * sideShade, 1.0);
+    if (hemisphereSide >= 0.0)
+    {
+        FragColor = vec4(0.0, 0.0, 0.8, 0.5); // Blue
+    }
+    else
+    {
+        FragColor = vec4(0.0, 0.0, 0.8, 0.5); // Blue
+    }
 }

@@ -123,7 +123,6 @@ void renderSphere(
     model = glm::scale(model, glm::vec3(state.renderRadius / 0.5f));
 
     shader.setMat4("model", model);
-    shader.setVec3("sphereColor", state.color);
 
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, 0);

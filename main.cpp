@@ -52,7 +52,7 @@ unsigned int sphereEBO = 0;
 unsigned int trailVAO = 0;
 unsigned int trailVBO = 0;
 
-void renderTrails(Shader& trailShader, const glm::mat4& view, const glm::mat4& projection, const std::vector<SphereState>& bodies);
+void renderTrails(Shader& trailShader, const glm::mat4& view, const glm::mat4& projection);
 void processInput(GLFWwindow* window);
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void mouse_callback(GLFWwindow* window, double xposIn, double yposIn);
@@ -169,8 +169,6 @@ int main()
     float newBodyMass = 0.5f;
     glm::vec3 newBodyPosition(0.0f, 0.0f, 4.0f);
     glm::vec3 newBodyVelocity(2.0f, 0.0f, 0.0f);
-    glm::vec3 newBodyColor(0.2f, 0.55f, 0.95f);
-    glm::vec3 newBodyTrailColor(0.2f, 0.8f, 1.0f);
 
     while (!glfwWindowShouldClose(window))
     {
@@ -295,8 +293,6 @@ int main()
             newBody.renderRadius = newBody.radius;
             newBody.position = newBodyPosition;
             newBody.velocity = newBodyVelocity;
-            newBody.color = newBodyColor;
-            newBody.trailColor = newBodyTrailColor;
 
             spheres.push_back(newBody);
             sphereTrails.push_back({ newBody.position });
@@ -316,39 +312,6 @@ int main()
             "as the force calculation."
         );
 
-        ImGui::End();
-
-        // Keep sphere and trail appearance controls in separate windows.
-        ImGui::Begin("Sphere Color");
-        if (!spheres.empty())
-        {
-            SphereState& colorBody = spheres[static_cast<size_t>(selectedBody)];
-            ImGui::Text("Selected body: %d", selectedBody);
-            ImGui::ColorEdit3("Selected sphere color", glm::value_ptr(colorBody.color));
-        }
-        else
-        {
-            ImGui::Text("No sphere selected.");
-        }
-        ImGui::Separator();
-        ImGui::Text("Default color for new spheres");
-        ImGui::ColorEdit3("New sphere color", glm::value_ptr(newBodyColor));
-        ImGui::End();
-
-        ImGui::Begin("Trail Color");
-        if (!spheres.empty())
-        {
-            SphereState& colorBody = spheres[static_cast<size_t>(selectedBody)];
-            ImGui::Text("Selected body: %d", selectedBody);
-            ImGui::ColorEdit3("Selected trail color", glm::value_ptr(colorBody.trailColor));
-        }
-        else
-        {
-            ImGui::Text("No sphere selected.");
-        }
-        ImGui::Separator();
-        ImGui::Text("Default color for new trails");
-        ImGui::ColorEdit3("New trail color", glm::value_ptr(newBodyTrailColor));
         ImGui::End();
 
         // Advance physics using a fixed timestep.
@@ -382,7 +345,7 @@ int main()
         );
 
         if (showTrails)
-            renderTrails(trailShader, view, projection, spheres);
+            renderTrails(trailShader, view, projection);
 
         shaderProgram.use();
         shaderProgram.setMat4("view", view);
@@ -484,8 +447,7 @@ void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
 void renderTrails(
     Shader& trailShader,
     const glm::mat4& view,
-    const glm::mat4& projection,
-    const std::vector<SphereState>& bodies)
+    const glm::mat4& projection)
 {
     trailShader.use();
     trailShader.setMat4("view", view);
@@ -495,12 +457,10 @@ void renderTrails(
     glBindBuffer(GL_ARRAY_BUFFER, trailVBO);
     glLineWidth(2.0f);
 
-    for (size_t i = 0; i < sphereTrails.size() && i < bodies.size(); ++i)
+    for (size_t i = 0; i < sphereTrails.size(); ++i)
     {
         if (sphereTrails[i].size() < 2)
             continue;
-
-        trailShader.setVec3("trailColor", bodies[i].trailColor);
 
         glBufferSubData(
             GL_ARRAY_BUFFER,
