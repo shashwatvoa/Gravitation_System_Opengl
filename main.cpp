@@ -1,6 +1,7 @@
 #include <iostream>
 #include <vector>
 #include <algorithm>
+#include <cmath>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -11,6 +12,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/quaternion.hpp>
 
+#include "Gravity.h"
 #include "Shader.h"
 #include "Camera.h"
 #include "Sphere.h"
@@ -25,6 +27,11 @@ float lastFrame = 0.0f;
 
 float lastX = SCR_WIDTH / 2.0f;
 float lastY = SCR_HEIGHT / 2.0f;
+
+double simulationAccumulator = 0.0;
+
+constexpr float SIMULATION_SPEED = 1.0f;
+constexpr float FIXED_TIMESTEP = 1.0f / 120.0f;
 
 bool firstMouse = true;
 
@@ -83,17 +90,40 @@ int main()
 
     createSphere(sphereVertices, sphereIndices, 0.5f, 36, 18, sphereVAO, sphereVBO, sphereEBO);
 
-    for (int i = 0; i < 1; i++)
+    const float mass1 = 1.0f;
+    const float mass2 = 5.0f;
+
+    const float separation = 4.0f;
+    const float orbitFactor = 0.8f;
+
+    float totalMass = mass1 + mass2;
+
+    float relativeOrbitSpeed = std::sqrt(GRAVITATIONAL_CONSTANT * totalMass / separation);
+
+    relativeOrbitSpeed *= orbitFactor;
+
+    for (int i = 0; i < 2; i++)
     {
         SphereState s;
 
-        s.position = glm::vec3(0.0f, 2.0f + i * 1.1f, 0.0f);
-        s.velocity = glm::vec3(1.0f);
-        s.angularVelocity = glm::vec3(0.0f, 0.0f, 0.0f);
-        s.orientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        s.mass = (i == 0) ? mass1 : mass2;
 
-        s.radius = 0.5f;
-        s.mass = 1.0f;
+        s.radius = (i == 0) ? 0.35f : 0.65f;
+        s.renderRadius = s.radius;
+
+        if (i == 0)
+        {
+            s.position = glm::vec3(-mass2 / totalMass * separation, 0.0f, 0.0f);
+            s.velocity = glm::vec3(0.0f, 0.0f, -mass2 / totalMass * relativeOrbitSpeed);
+        }
+        else
+        {
+            s.position = glm::vec3(mass1 / totalMass * separation, 0.0f, 0.0f);
+            s.velocity = glm::vec3(0.0f, 0.0f, mass1 / totalMass * relativeOrbitSpeed);
+        }
+
+        s.angularVelocity = glm::vec3(1.0f);
+        s.orientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
 
         s.isSleeping = false;
         s.sleepTimer = 0.0f;
@@ -101,10 +131,6 @@ int main()
         initSphere(s);
         spheres.push_back(s);
     }
-
-    std::cout << "Sphere vertices: " << sphereVertices.size() / 8 << '\n';
-
-    std::cout << "Sphere indices: " << sphereIndices.size() << '\n';
 
     while (!glfwWindowShouldClose(window))
     {
@@ -138,7 +164,24 @@ int main()
         shaderProgram.setMat4("view", view);
         shaderProgram.setMat4("projection", projection);
 
-        updateAllSpherePhysics(spheres, deltaTime);
+        simulationAccumulator += deltaTime * SIMULATION_SPEED;
+
+        while (simulationAccumulator >= FIXED_TIMESTEP)
+        {
+            // 1. Update gravity and movement
+            updateGravitationalPhysics(spheres, FIXED_TIMESTEP);
+
+            // 2. Check collisions between every pair
+            for (size_t i = 0; i < spheres.size(); i++)
+            {
+                for (size_t j = i + 1; j < spheres.size(); j++)
+                {
+                    handleSphereCollision(spheres[i], spheres[j]);
+                }
+            }
+
+            simulationAccumulator -= FIXED_TIMESTEP;
+        }
 
         for (const auto& s : spheres)
         {

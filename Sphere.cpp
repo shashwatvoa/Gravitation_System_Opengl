@@ -106,12 +106,15 @@ void createSphere(std::vector<float>& vertices, std::vector<unsigned int>& indic
 void renderSphere(Shader& shader, unsigned int VAO, const std::vector<unsigned int>& indices, const SphereState& state)
 {
     glm::mat4 model = glm::translate(glm::mat4(1.0f), state.position);
+
     model *= glm::mat4_cast(state.orientation);
+    model = glm::scale(model, glm::vec3(state.renderRadius / 0.5f));
 
     shader.setMat4("model", model);
 
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, (GLsizei)indices.size(), GL_UNSIGNED_INT, 0);
+
     glBindVertexArray(0);
 }
 
@@ -135,9 +138,7 @@ void updateSpherePhysics(SphereState& s, float dt)
 {
     if (s.isSleeping) return;
 
-    s.velocity.y -= 9.81f * dt;
     s.position += s.velocity * dt;
-
     integrateRotation(s, dt);
 }
 
@@ -288,7 +289,7 @@ bool resolveSphereFloorCollision(SphereState& s, float floorY, float restitution
 
 void handleSphereCollision(SphereState& a, SphereState& b)
 {
-    if (resolveSphereCollisionRotation(a, b, 0.8f, 1.0f)) {
+    if (resolveSphereCollisionRotation(a, b, 0.95f, 0.3f)) {
         a.isSleeping = false;
         b.isSleeping = false;
         a.sleepTimer = 0.0f;
@@ -303,7 +304,7 @@ void updateAllSpherePhysics(std::vector<SphereState>& spheres, float dt)
 
     for (auto& s : spheres) {
         updateSpherePhysics(s, dt);
-        resolveSphereFloorCollision(s, floorY, 0.8f, 0.7f);
+        //resolveSphereFloorCollision(s, floorY, 0.8f, 0.7f);
     }
 
     for (size_t i = 0; i < spheres.size(); i++) {
