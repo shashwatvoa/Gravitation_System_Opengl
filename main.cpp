@@ -53,11 +53,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(
-        SCR_WIDTH, SCR_HEIGHT,
-        "Gravitation_System_OpenGL",
-        nullptr, nullptr
-    );
+    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "Gravitation_System_OpenGL", nullptr, nullptr);
 
     if (!window)
     {
@@ -85,16 +81,7 @@ int main()
 
     Shader shaderProgram("default.vert", "default.frag");
 
-    createSphere(
-        sphereVertices,
-        sphereIndices,
-        0.5f,
-        36,
-        18,
-        sphereVAO,
-        sphereVBO,
-        sphereEBO
-    );
+    createSphere(sphereVertices, sphereIndices, 0.5f, 36, 18, sphereVAO, sphereVBO, sphereEBO);
 
     for (int i = 0; i < 1; i++)
     {
@@ -115,11 +102,9 @@ int main()
         spheres.push_back(s);
     }
 
-    std::cout << "Sphere vertices: "
-        << sphereVertices.size() / 8 << '\n';
+    std::cout << "Sphere vertices: " << sphereVertices.size() / 8 << '\n';
 
-    std::cout << "Sphere indices: "
-        << sphereIndices.size() << '\n';
+    std::cout << "Sphere indices: " << sphereIndices.size() << '\n';
 
     while (!glfwWindowShouldClose(window))
     {
@@ -148,13 +133,7 @@ int main()
 
         glm::mat4 view = camera.GetViewMatrix();
 
-        glm::mat4 projection = glm::perspective(
-            glm::radians(camera.Zoom),
-            static_cast<float>(displayWidth) /
-            static_cast<float>(displayHeight),
-            0.1f,
-            100.0f
-        );
+        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), static_cast<float>(displayWidth) / static_cast<float>(displayHeight), 0.1f, 100.0f);
 
         shaderProgram.setMat4("view", view);
         shaderProgram.setMat4("projection", projection);
@@ -163,12 +142,7 @@ int main()
 
         for (const auto& s : spheres)
         {
-            renderSphere(
-                shaderProgram,
-                sphereVAO,
-                sphereIndices,
-                s
-            );
+            renderSphere(shaderProgram, sphereVAO, sphereIndices, s);
         }
 
         glfwSwapBuffers(window);
