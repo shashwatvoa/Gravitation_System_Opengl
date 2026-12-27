@@ -39,6 +39,7 @@ constexpr int MAX_TRAIL_POINTS = 1000;
 bool firstMouse = true;
 bool simulationPaused = false;
 bool showTrails = true;
+bool cameraMouseMode = false;
 
 std::vector<float> sphereVertices;
 std::vector<unsigned int> sphereIndices;
@@ -199,6 +200,11 @@ int main()
         ImGui::Text("Bodies: %d", static_cast<int>(spheres.size()));
         ImGui::Checkbox("Pause simulation", &simulationPaused);
         ImGui::Checkbox("Show orbital trails", &showTrails);
+        if (ImGui::Checkbox("Camera mouse mode (F1 to toggle)", &cameraMouseMode))
+        {
+            glfwSetInputMode(window, GLFW_CURSOR, cameraMouseMode ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+            firstMouse = true;
+        }
 
         if (ImGui::Button("Clear all trails"))
         {
@@ -372,8 +378,20 @@ int main()
 
 void processInput(GLFWwindow* window)
 {
+    static bool f1WasPressed = false;
+    const bool f1Pressed = glfwGetKey(window, GLFW_KEY_F1) == GLFW_PRESS;
+    if (f1Pressed && !f1WasPressed)
+    {
+        cameraMouseMode = !cameraMouseMode;
+        glfwSetInputMode(window, GLFW_CURSOR, cameraMouseMode ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+        firstMouse = true;
+    }
+    f1WasPressed = f1Pressed;
+
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
+
+    if (!cameraMouseMode) return;
 
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         camera.ProcessKeyboard(FORWARD, deltaTime);
@@ -395,8 +413,8 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 
 void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 {
-    // Do not rotate the camera while the mouse is interacting with ImGui.
-    if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)
+    // Rotate the camera only while camera mouse mode is enabled.
+    if (!cameraMouseMode || (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse))
         return;
 
     const float xpos = static_cast<float>(xposIn);
@@ -420,7 +438,7 @@ void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
 {
-    if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)
+    if (!cameraMouseMode || (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse))
         return;
 
     camera.ProcessMouseScroll(static_cast<float>(yoffset));
