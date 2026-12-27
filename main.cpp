@@ -1,6 +1,6 @@
-
 #include <iostream>
 #include <vector>
+#include <algorithm>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -9,6 +9,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <glm/gtx/quaternion.hpp>
 
 #include "Shader.h"
 #include "Camera.h"
@@ -17,7 +18,7 @@
 const unsigned int SCR_WIDTH = 1600;
 const unsigned int SCR_HEIGHT = 800;
 
-Camera camera(glm::vec3(0.0f, 0.0f, 5.0f));
+Camera camera(glm::vec3(0.0f, 3.0f, 12.0f));
 
 float deltaTime = 0.0f;
 float lastFrame = 0.0f;
@@ -29,6 +30,7 @@ bool firstMouse = true;
 
 std::vector<float> sphereVertices;
 std::vector<unsigned int> sphereIndices;
+std::vector<SphereState> spheres;
 
 unsigned int sphereVAO = 0;
 unsigned int sphereVBO = 0;
@@ -51,7 +53,11 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "Gravitation_System_OpenGL", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(
+        SCR_WIDTH, SCR_HEIGHT,
+        "Gravitation_System_OpenGL",
+        nullptr, nullptr
+    );
 
     if (!window)
     {
@@ -79,11 +85,41 @@ int main()
 
     Shader shaderProgram("default.vert", "default.frag");
 
-    createSphere(sphereVertices, sphereIndices, 1.0f, 36, 18, sphereVAO, sphereVBO, sphereEBO);
+    createSphere(
+        sphereVertices,
+        sphereIndices,
+        0.5f,
+        36,
+        18,
+        sphereVAO,
+        sphereVBO,
+        sphereEBO
+    );
 
-    std::cout << "Sphere vertices: " << sphereVertices.size() / 8 << '\n';
+    for (int i = 0; i < 1; i++)
+    {
+        SphereState s;
 
-    std::cout << "Sphere indices: " << sphereIndices.size() << '\n';
+        s.position = glm::vec3(0.0f, 2.0f + i * 1.1f, 0.0f);
+        s.velocity = glm::vec3(1.0f);
+        s.angularVelocity = glm::vec3(0.0f, 0.0f, 0.0f);
+        s.orientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+
+        s.radius = 0.5f;
+        s.mass = 1.0f;
+
+        s.isSleeping = false;
+        s.sleepTimer = 0.0f;
+
+        initSphere(s);
+        spheres.push_back(s);
+    }
+
+    std::cout << "Sphere vertices: "
+        << sphereVertices.size() / 8 << '\n';
+
+    std::cout << "Sphere indices: "
+        << sphereIndices.size() << '\n';
 
     while (!glfwWindowShouldClose(window))
     {
@@ -91,6 +127,8 @@ int main()
 
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
+
+        deltaTime = std::min(deltaTime, 0.016f);
 
         processInput(window);
 
@@ -108,23 +146,30 @@ int main()
 
         shaderProgram.use();
 
-        glm::mat4 model(1.0f);
-        model = glm::rotate(model, static_cast<float>(glfwGetTime()) * glm::radians(30.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-
         glm::mat4 view = camera.GetViewMatrix();
 
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), static_cast<float>(displayWidth) / static_cast<float>(displayHeight),
-            0.1f, 100.0f);
+        glm::mat4 projection = glm::perspective(
+            glm::radians(camera.Zoom),
+            static_cast<float>(displayWidth) /
+            static_cast<float>(displayHeight),
+            0.1f,
+            100.0f
+        );
 
-        shaderProgram.setMat4("model", model);
         shaderProgram.setMat4("view", view);
         shaderProgram.setMat4("projection", projection);
 
-        glBindVertexArray(sphereVAO);
+        updateAllSpherePhysics(spheres, deltaTime);
 
-        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(sphereIndices.size()), GL_UNSIGNED_INT, 0);
-
-        glBindVertexArray(0);
+        for (const auto& s : spheres)
+        {
+            renderSphere(
+                shaderProgram,
+                sphereVAO,
+                sphereIndices,
+                s
+            );
+        }
 
         glfwSwapBuffers(window);
         glfwPollEvents();

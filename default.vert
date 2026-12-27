@@ -6,6 +6,7 @@ layout (location = 2) in vec2 aTexCoord;
 
 out vec3 Normal;
 out vec2 TexCoord;
+out float hemisphereSide;
 
 uniform mat4 model;
 uniform mat4 view;
@@ -17,4 +18,6 @@ void main()
 
     Normal = mat3(transpose(inverse(model))) * aNormal;
     TexCoord = aTexCoord;
+
+    hemisphereSide = aPos.x;
 }

@@ -2,12 +2,16 @@
 
 out vec4 FragColor;
 
-in vec3 Normal;
-in vec2 TexCoord;
+in float hemisphereSide;
 
 void main()
 {
-    vec3 color = vec3(0.2, 0.5, 1.0);
-
-    FragColor = vec4(color, 1.0);
+    if (hemisphereSide >= 0.0)
+    {
+        FragColor = vec4(1.0, 0.0, 0.0, 1.0); // Red
+    }
+    else
+    {
+        FragColor = vec4(0.0, 0.0, 1.0, 1.0); // Blue
+    }
 }
