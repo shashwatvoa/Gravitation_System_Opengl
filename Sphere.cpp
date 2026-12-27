@@ -8,15 +8,9 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-void createSphere(
-    std::vector<float>& vertices,
-    std::vector<unsigned int>& indices,
-    float radius,
-    int sectorCount,
-    int stackCount,
-    unsigned int& VAO,
-    unsigned int& VBO,
-    unsigned int& EBO)
+void createSphere(std::vector<float>& vertices, std::vector<unsigned int>& indices,
+    float radius, int sectorCount, int stackCount,
+    unsigned int& VAO, unsigned int& VBO, unsigned int& EBO)
 {
     float x, y, z, xy;
     float nx, ny, nz;

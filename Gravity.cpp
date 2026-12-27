@@ -2,9 +2,7 @@
 
 #include <cmath>
 
-void calculateGravitationalForce(
-    const std::vector<SphereState>& spheres,
-    std::vector<glm::vec3>& forces)
+void calculateGravitationalForce(const std::vector<SphereState>& spheres, std::vector<glm::vec3>& forces)
 {
     forces.assign(spheres.size(), glm::vec3(0.0f));
 
@@ -17,15 +15,12 @@ void calculateGravitationalForce(
 
             const glm::vec3 direction = b.position - a.position;
 
-            const float distanceSquared =
-                glm::dot(direction, direction) + SOFTENING * SOFTENING;
+            const float distanceSquared = glm::dot(direction, direction) + SOFTENING * SOFTENING;
 
             const float distance = std::sqrt(distanceSquared);
             const glm::vec3 normal = direction / distance;
 
-            const float forceMagnitude =
-                GRAVITATIONAL_CONSTANT * a.mass * b.mass / distanceSquared;
-
+            const float forceMagnitude = GRAVITATIONAL_CONSTANT * a.mass * b.mass / distanceSquared;
             const glm::vec3 force = normal * forceMagnitude;
 
             // Equal and opposite forces preserve total momentum.
@@ -41,19 +36,43 @@ void updateGravitationalPhysics(std::vector<SphereState>& spheres, float dt)
         return;
 
     std::vector<glm::vec3> forces;
+    std::vector<glm::vec3> oldAccelerations(spheres.size());
+
     calculateGravitationalForce(spheres, forces);
 
     // Semi-implicit Euler integration.
+    
+    //Current acceleration
     for (size_t i = 0; i < spheres.size(); ++i)
     {
         SphereState& sphere = spheres[i];
 
-        if (sphere.mass <= 0.0f)
-            continue;
+        if (sphere.mass <= 0.0f) continue;
 
-        const glm::vec3 acceleration = forces[i] / sphere.mass;
+        oldAccelerations[i] = forces[i] / spheres[i].mass;
+    }
 
-        sphere.velocity += acceleration * dt;
-        sphere.position += sphere.velocity * dt;
+    // Update position
+    for (size_t i = 0; i < spheres.size(); i++)
+    {
+        SphereState& sphere = spheres[i];
+
+        if (sphere.mass <= 0.0f) continue;
+
+        sphere.position += sphere.velocity * dt + 0.5f * oldAccelerations[i] * dt * dt;
+    }
+
+    // Calculate New acceleration
+    calculateGravitationalForce(spheres, forces);
+
+    // Update velocity
+    for (size_t i = 0; i < spheres.size(); i++)
+    {
+        SphereState& sphere = spheres[i];
+
+        if (sphere.mass <= 0.0f) continue;
+
+        glm::vec3 newAcceleration = forces[i] / sphere.mass;
+        sphere.velocity += 0.5f * (oldAccelerations[i] + newAcceleration) * dt;
     }
 }
