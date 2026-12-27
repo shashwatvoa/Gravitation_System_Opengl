@@ -8,10 +8,10 @@ void main()
 {
     if (hemisphereSide >= 0.0)
     {
-        FragColor = vec4(1.0, 0.0, 0.0, 1.0); // Red
+        FragColor = vec4(0.0, 0.0, 0.8, 0.5); // Blue
     }
     else
     {
-        FragColor = vec4(0.0, 0.0, 1.0, 1.0); // Blue
+        FragColor = vec4(0.0, 0.0, 0.8, 0.5); // Blue
     }
 }
