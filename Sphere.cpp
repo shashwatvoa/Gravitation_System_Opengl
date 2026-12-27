@@ -229,6 +229,7 @@ bool resolveSphereCollisionRotation(SphereState& a, SphereState& b, float restit
     return true;
 }
 
+// For Test
 bool resolveSphereFloorCollision(SphereState& s, float floorY, float restitution, float friction)
 {
     float penetration = floorY - (s.position.y - s.radius);
