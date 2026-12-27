@@ -9,8 +9,8 @@ Camera::Camera(glm::vec3 position, glm::vec3 up, float yaw, float pitch)
     Yaw = yaw;
     Pitch = pitch;
 
-    MovementSpeed = 2.5f;
-    MouseSensitivity = 0.1f;
+    MovementSpeed = 4.5f;
+    MouseSensitivity = 0.2f;
     Zoom = 45.0f;
 
     updateCameraVectors();
