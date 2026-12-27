@@ -6,11 +6,8 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
-#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtx/quaternion.hpp>
 
 #include "Gravity.h"
 #include "Shader.h"
@@ -60,7 +57,8 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "Gravitation_System_OpenGL", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(
+        SCR_WIDTH, SCR_HEIGHT, "Gravitation_System_OpenGL", nullptr, nullptr);
 
     if (!window)
     {
@@ -74,7 +72,6 @@ int main()
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
-
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
@@ -88,57 +85,57 @@ int main()
 
     Shader shaderProgram("default.vert", "default.frag");
 
-    createSphere(sphereVertices, sphereIndices, 0.5f, 36, 18, sphereVAO, sphereVBO, sphereEBO);
+    createSphere(
+        sphereVertices, sphereIndices,
+        0.5f, 36, 18,
+        sphereVAO, sphereVBO, sphereEBO
+    );
 
+    // Two-body orbit setup. The positions and velocities are relative
+    // to the centre of mass, which remains at the origin.
     const float mass1 = 1.0f;
     const float mass2 = 5.0f;
-
     const float separation = 4.0f;
     const float orbitFactor = 0.8f;
 
-    float totalMass = mass1 + mass2;
+    const float totalMass = mass1 + mass2;
 
-    float relativeOrbitSpeed = std::sqrt(GRAVITATIONAL_CONSTANT * totalMass / separation);
-
+    float relativeOrbitSpeed = std::sqrt(
+        GRAVITATIONAL_CONSTANT * totalMass / separation
+    );
     relativeOrbitSpeed *= orbitFactor;
 
-    for (int i = 0; i < 2; i++)
-    {
-        SphereState s;
+    SphereState body1;
+    body1.mass = mass1;
+    body1.radius = 0.35f;
+    body1.renderRadius = body1.radius;
+    body1.position = glm::vec3(
+        -mass2 / totalMass * separation, 0.0f, 0.0f
+    );
+    body1.velocity = glm::vec3(
+        0.0f, 0.0f, -mass2 / totalMass * relativeOrbitSpeed
+    );
 
-        s.mass = (i == 0) ? mass1 : mass2;
+    SphereState body2;
+    body2.mass = mass2;
+    body2.radius = 0.65f;
+    body2.renderRadius = body2.radius;
+    body2.position = glm::vec3(
+        mass1 / totalMass * separation, 0.0f, 0.0f
+    );
+    body2.velocity = glm::vec3(
+        0.0f, 0.0f, mass1 / totalMass * relativeOrbitSpeed
+    );
 
-        s.radius = (i == 0) ? 0.35f : 0.65f;
-        s.renderRadius = s.radius;
-
-        if (i == 0)
-        {
-            s.position = glm::vec3(-mass2 / totalMass * separation, 0.0f, 0.0f);
-            s.velocity = glm::vec3(0.0f, 0.0f, -mass2 / totalMass * relativeOrbitSpeed);
-        }
-        else
-        {
-            s.position = glm::vec3(mass1 / totalMass * separation, 0.0f, 0.0f);
-            s.velocity = glm::vec3(0.0f, 0.0f, mass1 / totalMass * relativeOrbitSpeed);
-        }
-
-        s.angularVelocity = glm::vec3(1.0f);
-        s.orientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
-
-        s.isSleeping = false;
-        s.sleepTimer = 0.0f;
-
-        initSphere(s);
-        spheres.push_back(s);
-    }
+    spheres.push_back(body1);
+    spheres.push_back(body2);
 
     while (!glfwWindowShouldClose(window))
     {
-        float currentFrame = static_cast<float>(glfwGetTime());
+        const float currentFrame = static_cast<float>(glfwGetTime());
 
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
-
         deltaTime = std::min(deltaTime, 0.016f);
 
         processInput(window);
@@ -157,9 +154,13 @@ int main()
 
         shaderProgram.use();
 
-        glm::mat4 view = camera.GetViewMatrix();
-
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), static_cast<float>(displayWidth) / static_cast<float>(displayHeight), 0.1f, 100.0f);
+        const glm::mat4 view = camera.GetViewMatrix();
+        const glm::mat4 projection = glm::perspective(
+            glm::radians(camera.Zoom),
+            static_cast<float>(displayWidth) / static_cast<float>(displayHeight),
+            0.1f,
+            100.0f
+        );
 
         shaderProgram.setMat4("view", view);
         shaderProgram.setMat4("projection", projection);
@@ -168,24 +169,13 @@ int main()
 
         while (simulationAccumulator >= FIXED_TIMESTEP)
         {
-            // 1. Update gravity and movement
             updateGravitationalPhysics(spheres, FIXED_TIMESTEP);
-
-            // 2. Check collisions between every pair
-            for (size_t i = 0; i < spheres.size(); i++)
-            {
-                for (size_t j = i + 1; j < spheres.size(); j++)
-                {
-                    handleSphereCollision(spheres[i], spheres[j]);
-                }
-            }
-
             simulationAccumulator -= FIXED_TIMESTEP;
         }
 
-        for (const auto& s : spheres)
+        for (const auto& sphere : spheres)
         {
-            renderSphere(shaderProgram, sphereVAO, sphereIndices, s);
+            renderSphere(shaderProgram, sphereVAO, sphereIndices, sphere);
         }
 
         glfwSwapBuffers(window);
@@ -197,7 +187,6 @@ int main()
     glDeleteBuffers(1, &sphereEBO);
 
     glfwTerminate();
-
     return 0;
 }
 
@@ -226,8 +215,8 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 
 void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 {
-    float xpos = static_cast<float>(xposIn);
-    float ypos = static_cast<float>(yposIn);
+    const float xpos = static_cast<float>(xposIn);
+    const float ypos = static_cast<float>(yposIn);
 
     if (firstMouse)
     {
@@ -236,8 +225,8 @@ void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
         firstMouse = false;
     }
 
-    float xoffset = xpos - lastX;
-    float yoffset = lastY - ypos;
+    const float xoffset = xpos - lastX;
+    const float yoffset = lastY - ypos;
 
     lastX = xpos;
     lastY = ypos;
