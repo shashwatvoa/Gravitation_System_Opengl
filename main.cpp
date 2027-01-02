@@ -2,6 +2,9 @@
 #include <vector>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <cstdio>
+#include <string>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -166,6 +169,19 @@ int main()
         sphereTrails.push_back({ sphere.position });
 
     int selectedBody = 0;
+    struct SpherePreset
+    {
+        char label[64] = "Sphere preset";
+        float mass = 1.0f;
+        float radius = 0.5f;
+        glm::vec3 position = glm::vec3(0.0f);
+        glm::vec3 velocity = glm::vec3(0.0f);
+        glm::vec3 color = glm::vec3(0.2f, 0.55f, 0.95f);
+        glm::vec3 trailColor = glm::vec3(0.2f, 0.8f, 1.0f);
+    };
+    std::vector<SpherePreset> spherePresets;
+    char newPresetLabel[64] = "Orbiting body";
+    std::vector<glm::vec3> inspectorForces;
     float newBodyMass = 0.5f;
     glm::vec3 newBodyPosition(0.0f, 0.0f, 4.0f);
     glm::vec3 newBodyVelocity(2.0f, 0.0f, 0.0f);
@@ -195,19 +211,18 @@ int main()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        ImGui::SetNextWindowSize(ImVec2(390.0f, 620.0f), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(430.0f, 760.0f), ImGuiCond_FirstUseEver);
         ImGui::Begin("Gravitational Simulation");
-
         ImGui::Text("N-body gravitational simulator");
         ImGui::Text("Bodies: %d", static_cast<int>(spheres.size()));
         ImGui::Checkbox("Pause simulation", &simulationPaused);
+        ImGui::SameLine();
         ImGui::Checkbox("Show orbital trails", &showTrails);
         if (ImGui::Checkbox("Camera mouse mode (F1 to toggle)", &cameraMouseMode))
         {
             glfwSetInputMode(window, GLFW_CURSOR, cameraMouseMode ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
             firstMouse = true;
         }
-
         if (ImGui::Button("Clear all trails"))
         {
             for (size_t i = 0; i < spheres.size(); ++i)
@@ -219,136 +234,178 @@ int main()
 
         ImGui::Separator();
         ImGui::Text("Global physics");
-        ImGui::DragFloat(
-            "Gravity constant (G)",
-            &GRAVITATIONAL_CONSTANT,
-            0.1f, 0.01f, 1000.0f, "%.3f"
-        );
+        ImGui::DragFloat("Gravity constant (G)", &GRAVITATIONAL_CONSTANT, 0.1f, 0.01f, 1000.0f, "%.3f");
 
+        // Dynamic inspector: selection is an index into the same value-owned vector used by rendering.
         ImGui::Separator();
-        ImGui::Text("Body properties");
-
-        if (!spheres.empty())
+        ImGui::Text("Sphere Inspector");
+        if (spheres.empty())
         {
-            if (selectedBody < 0)
-                selectedBody = 0;
-            if (selectedBody >= static_cast<int>(spheres.size()))
-                selectedBody = static_cast<int>(spheres.size()) - 1;
-
-            ImGui::SliderInt(
-                "Selected body",
-                &selectedBody,
-                0,
-                static_cast<int>(spheres.size()) - 1
-            );
-
-            SphereState& selected = spheres[static_cast<size_t>(selectedBody)];
-
-            ImGui::DragFloat("Mass", &selected.mass, 0.05f, 0.01f, 1000.0f, "%.3f");
-            if (selected.mass < 0.01f)
-                selected.mass = 0.01f;
-
-            ImGui::DragFloat3(
-                "Velocity (X, Y, Z)",
-                glm::value_ptr(selected.velocity),
-                0.02f,
-                -100.0f,
-                100.0f,
-                "%.3f"
-            );
-            ImGui::TextWrapped("Velocity changes are applied immediately to the selected body.");
-
-            if (ImGui::Button("Remove selected body") && !spheres.empty())
-            {
-                spheres.erase(spheres.begin() + selectedBody);
-                sphereTrails.erase(sphereTrails.begin() + selectedBody);
-
-                if (selectedBody >= static_cast<int>(spheres.size()) && !spheres.empty())
-                    selectedBody = static_cast<int>(spheres.size()) - 1;
-            }
+            selectedBody = -1;
+            ImGui::TextDisabled("No spheres in the simulation.");
         }
         else
         {
-            ImGui::Text("No bodies in the simulation. Add one below.");
+            selectedBody = std::max(0, std::min(selectedBody, static_cast<int>(spheres.size()) - 1));
+            ImGui::Text("Select a body");
+            for (int i = 0; i < static_cast<int>(spheres.size()); ++i)
+            {
+                ImGui::PushID(i);
+                char bodyLabel[48];
+                std::snprintf(bodyLabel, sizeof(bodyLabel), "Sphere %d  |  m %.3f", i + 1, spheres[i].mass);
+                if (ImGui::Selectable(bodyLabel, selectedBody == i, 0, ImVec2(0.0f, 0.0f)))
+                    selectedBody = i;
+                ImGui::PopID();
+            }
+
+            SphereState& selected = spheres[static_cast<size_t>(selectedBody)];
+            calculateGravitationalForce(spheres, inspectorForces);
+            const glm::vec3 force = inspectorForces[static_cast<size_t>(selectedBody)];
+            const glm::vec3 acceleration = selected.mass > 0.0f ? force / selected.mass : glm::vec3(0.0f);
+            const float speed = glm::length(selected.velocity);
+            const double kinetic = selected.mass > 0.0f
+                ? 0.5 * static_cast<double>(selected.mass) * glm::dot(selected.velocity, selected.velocity) : 0.0;
+
+            ImGui::Separator();
+            ImGui::Text("Sphere %d state", selectedBody + 1);
+            ImGui::Text("Position:      %.4f, %.4f, %.4f", selected.position.x, selected.position.y, selected.position.z);
+            ImGui::Text("Velocity:      %.4f, %.4f, %.4f", selected.velocity.x, selected.velocity.y, selected.velocity.z);
+            ImGui::Text("Acceleration:  %.4f, %.4f, %.4f", acceleration.x, acceleration.y, acceleration.z);
+            ImGui::Text("Grav. force:   %.4f, %.4f, %.4f", force.x, force.y, force.z);
+            ImGui::Text("Speed: %.5f  |  Kinetic energy: %.6f", speed, kinetic);
+            ImGui::Text("Mass: %.4f  |  Radius: %.4f  |  Render radius: %.4f", selected.mass, selected.radius, selected.renderRadius);
+            ImGui::TextWrapped("Live force and acceleration are derived from the current positions and masses.");
+
+            ImGui::BeginDisabled(!simulationPaused);
+            ImGui::Text("Safe editing (pause simulation first)");
+            ImGui::DragFloat("Inspected mass", &selected.mass, 0.02f, 0.01f, 1000.0f, "%.4f");
+            selected.mass = std::max(0.01f, selected.mass);
+            ImGui::DragFloat3("Inspected position", glm::value_ptr(selected.position), 0.02f, -10000.0f, 10000.0f, "%.4f");
+            ImGui::DragFloat3("Inspected velocity", glm::value_ptr(selected.velocity), 0.02f, -1000.0f, 1000.0f, "%.4f");
+            ImGui::EndDisabled();
+
+            ImGui::ColorEdit3("Inspected sphere color", glm::value_ptr(selected.color));
+            ImGui::ColorEdit3("Inspected trail color", glm::value_ptr(selected.trailColor));
+
+            if (ImGui::Button("Save inspected sphere to scratchpad"))
+            {
+                SpherePreset preset;
+                std::snprintf(preset.label, sizeof(preset.label), "Sphere %d preset", selectedBody + 1);
+                preset.mass = selected.mass;
+                preset.radius = selected.radius;
+                preset.position = selected.position;
+                preset.velocity = selected.velocity;
+                preset.color = selected.color;
+                preset.trailColor = selected.trailColor;
+                spherePresets.push_back(preset);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Remove inspected sphere"))
+            {
+                spheres.erase(spheres.begin() + selectedBody);
+                if (static_cast<size_t>(selectedBody) < sphereTrails.size())
+                    sphereTrails.erase(sphereTrails.begin() + selectedBody);
+                if (spheres.empty()) selectedBody = -1;
+                else selectedBody = std::min(selectedBody, static_cast<int>(spheres.size()) - 1);
+            }
         }
 
+        // One cohesive creation workflow, including both appearance controls.
         ImGui::Separator();
-        ImGui::Text("Add a gravitational body");
-
-        ImGui::DragFloat("New body mass", &newBodyMass, 0.05f, 0.01f, 1000.0f, "%.3f");
-        ImGui::DragFloat3(
-            "New body position",
-            glm::value_ptr(newBodyPosition),
-            0.05f
-        );
-        ImGui::DragFloat3(
-            "New body velocity",
-            glm::value_ptr(newBodyVelocity),
-            0.05f
-        );
-
-        if (ImGui::Button("Add body"))
+        ImGui::Text("Add Sphere");
+        ImGui::InputText("Preset label", newPresetLabel, IM_ARRAYSIZE(newPresetLabel));
+        ImGui::DragFloat("New mass", &newBodyMass, 0.05f, 0.01f, 1000.0f, "%.3f");
+        ImGui::DragFloat3("New position (X, Y, Z)", glm::value_ptr(newBodyPosition), 0.05f);
+        ImGui::DragFloat3("New velocity (X, Y, Z)", glm::value_ptr(newBodyVelocity), 0.05f);
+        ImGui::ColorEdit3("New sphere color", glm::value_ptr(newBodyColor));
+        ImGui::ColorEdit3("New trail color", glm::value_ptr(newBodyTrailColor));
+        ImGui::ColorButton("Sphere preview", ImVec4(newBodyColor.r, newBodyColor.g, newBodyColor.b, 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(28, 28));
+        ImGui::SameLine();
+        ImGui::ColorButton("Trail preview", ImVec4(newBodyTrailColor.r, newBodyTrailColor.g, newBodyTrailColor.b, 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(28, 28));
+        if (ImGui::Button("Add Sphere", ImVec2(-1.0f, 0.0f)))
         {
-            SphereState newBody;
-            newBody.mass = std::max(newBodyMass, 0.01f);
-            newBody.radius = std::max(0.15f, std::min(0.8f, 0.2f + 0.08f * std::sqrt(newBody.mass)));
-            newBody.renderRadius = newBody.radius;
-            newBody.position = newBodyPosition;
-            newBody.velocity = newBodyVelocity;
-            newBody.color = newBodyColor;
-            newBody.trailColor = newBodyTrailColor;
+            const bool valid = std::isfinite(newBodyMass) && newBodyMass > 0.0f
+                && std::isfinite(newBodyPosition.x) && std::isfinite(newBodyPosition.y) && std::isfinite(newBodyPosition.z)
+                && std::isfinite(newBodyVelocity.x) && std::isfinite(newBodyVelocity.y) && std::isfinite(newBodyVelocity.z);
+            if (valid)
+            {
+                SphereState newBody;
+                newBody.mass = std::max(newBodyMass, 0.01f);
+                newBody.radius = std::max(0.15f, std::min(0.8f, 0.2f + 0.08f * std::sqrt(newBody.mass)));
+                newBody.renderRadius = newBody.radius;
+                newBody.position = newBodyPosition;
+                newBody.velocity = newBodyVelocity;
+                newBody.color = newBodyColor;
+                newBody.trailColor = newBodyTrailColor;
+                spheres.push_back(newBody);
+                sphereTrails.emplace_back(1, newBody.position);
+                selectedBody = static_cast<int>(spheres.size()) - 1;
+            }
+            else ImGui::OpenPopup("Invalid sphere data");
+        }
+        if (ImGui::BeginPopup("Invalid sphere data"))
+        {
+            ImGui::Text("Mass must be positive and position/velocity must be finite.");
+            ImGui::EndPopup();
+        }
+        if (ImGui::Button("Save Add Sphere draft to scratchpad"))
+        {
+            SpherePreset preset;
+            std::snprintf(preset.label, sizeof(preset.label), "%s", newPresetLabel);
+            preset.mass = std::max(newBodyMass, 0.01f);
+            preset.position = newBodyPosition;
+            preset.velocity = newBodyVelocity;
+            preset.color = newBodyColor;
+            preset.trailColor = newBodyTrailColor;
+            spherePresets.push_back(preset);
+        }
 
-            spheres.push_back(newBody);
-            sphereTrails.push_back({ newBody.position });
-            selectedBody = static_cast<int>(spheres.size()) - 1;
+        // In-memory scratchpad. Each entry owns its values and has a unique ImGui ID.
+        ImGui::Separator();
+        ImGui::Text("Sphere Scratchpad / Presets (%d)", static_cast<int>(spherePresets.size()));
+        ImGui::TextDisabled("Temporary presets are kept in memory for this run only.");
+        for (size_t i = 0; i < spherePresets.size(); ++i)
+        {
+            ImGui::PushID(static_cast<int>(i));
+            SpherePreset& preset = spherePresets[i];
+            if (ImGui::TreeNode("preset", "%s", preset.label))
+            {
+                ImGui::InputText("Label", preset.label, IM_ARRAYSIZE(preset.label));
+                ImGui::DragFloat("Mass", &preset.mass, 0.02f, 0.01f, 1000.0f);
+                ImGui::DragFloat("Radius", &preset.radius, 0.01f, 0.01f, 100.0f);
+                ImGui::DragFloat3("Position X/Y/Z", glm::value_ptr(preset.position), 0.02f);
+                ImGui::DragFloat3("Velocity X/Y/Z", glm::value_ptr(preset.velocity), 0.02f);
+                ImGui::ColorEdit3("Sphere color", glm::value_ptr(preset.color));
+                ImGui::ColorEdit3("Trail color", glm::value_ptr(preset.trailColor));
+                if (ImGui::Button("Paste into Add Sphere"))
+                {
+                    newBodyMass = preset.mass;
+                    newBodyPosition = preset.position;
+                    newBodyVelocity = preset.velocity;
+                    newBodyColor = preset.color;
+                    newBodyTrailColor = preset.trailColor;
+                    std::snprintf(newPresetLabel, sizeof(newPresetLabel), "%s", preset.label);
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Delete preset"))
+                {
+                    spherePresets.erase(spherePresets.begin() + static_cast<std::ptrdiff_t>(i));
+                    ImGui::TreePop();
+                    ImGui::PopID();
+                    break;
+                }
+                ImGui::TreePop();
+            }
+            ImGui::PopID();
         }
 
         ImGui::Separator();
         ImGui::Text("Energy monitor");
-
         const EnergyState energy = calculateEnergy(spheres);
         ImGui::Text("Kinetic energy:   %.6f", energy.kinetic);
         ImGui::Text("Potential energy: %.6f", energy.potential);
         ImGui::Text("Total energy:     %.6f", energy.total);
-
-        ImGui::TextWrapped(
-            "Energy is calculated using the same softened gravitational potential "
-            "as the force calculation."
-        );
-
-        ImGui::End();
-
-        // Keep sphere and trail appearance controls in separate windows.
-        ImGui::Begin("Sphere Color");
-        if (!spheres.empty())
-        {
-            SphereState& colorBody = spheres[static_cast<size_t>(selectedBody)];
-            ImGui::Text("Selected body: %d", selectedBody);
-            ImGui::ColorEdit3("Selected sphere color", glm::value_ptr(colorBody.color));
-        }
-        else
-        {
-            ImGui::Text("No sphere selected.");
-        }
-        ImGui::Separator();
-        ImGui::Text("Default color for new spheres");
-        ImGui::ColorEdit3("New sphere color", glm::value_ptr(newBodyColor));
-        ImGui::End();
-
-        ImGui::Begin("Trail Color");
-        if (!spheres.empty())
-        {
-            SphereState& colorBody = spheres[static_cast<size_t>(selectedBody)];
-            ImGui::Text("Selected body: %d", selectedBody);
-            ImGui::ColorEdit3("Selected trail color", glm::value_ptr(colorBody.trailColor));
-        }
-        else
-        {
-            ImGui::Text("No sphere selected.");
-        }
-        ImGui::Separator();
-        ImGui::Text("Default color for new trails");
-        ImGui::ColorEdit3("New trail color", glm::value_ptr(newBodyTrailColor));
+        ImGui::TextWrapped("Energy uses the same softened gravitational potential as the force calculation.");
         ImGui::End();
 
         // Advance physics using a fixed timestep.
