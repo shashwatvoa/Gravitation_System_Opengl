@@ -181,6 +181,8 @@ int main()
     };
     std::vector<SpherePreset> spherePresets;
     char newPresetLabel[64] = "Orbiting body";
+    bool showScratchpadWindow = false;
+    bool confirmClearScratchpad = false;
     std::vector<glm::vec3> inspectorForces;
     float newBodyMass = 0.5f;
     glm::vec3 newBodyPosition(0.0f, 0.0f, 4.0f);
@@ -360,43 +362,80 @@ int main()
             spherePresets.push_back(preset);
         }
 
-        // In-memory scratchpad. Each entry owns its values and has a unique ImGui ID.
+        // Scratchpad is managed in its own dialog so the main control panel stays compact.
         ImGui::Separator();
-        ImGui::Text("Sphere Scratchpad / Presets (%d)", static_cast<int>(spherePresets.size()));
-        ImGui::TextDisabled("Temporary presets are kept in memory for this run only.");
-        for (size_t i = 0; i < spherePresets.size(); ++i)
+        ImGui::Text("Sphere presets: %d", static_cast<int>(spherePresets.size()));
+        if (ImGui::Button("Open Sphere Scratchpad..."))
+            showScratchpadWindow = true;
+
+        if (showScratchpadWindow)
         {
-            ImGui::PushID(static_cast<int>(i));
-            SpherePreset& preset = spherePresets[i];
-            if (ImGui::TreeNode("preset", "%s", preset.label))
+            ImGui::SetNextWindowSize(ImVec2(520.0f, 600.0f), ImGuiCond_FirstUseEver);
+            if (ImGui::Begin("Sphere Scratchpad", &showScratchpadWindow))
             {
-                ImGui::InputText("Label", preset.label, IM_ARRAYSIZE(preset.label));
-                ImGui::DragFloat("Mass", &preset.mass, 0.02f, 0.01f, 1000.0f);
-                ImGui::DragFloat("Radius", &preset.radius, 0.01f, 0.01f, 100.0f);
-                ImGui::DragFloat3("Position X/Y/Z", glm::value_ptr(preset.position), 0.02f);
-                ImGui::DragFloat3("Velocity X/Y/Z", glm::value_ptr(preset.velocity), 0.02f);
-                ImGui::ColorEdit3("Sphere color", glm::value_ptr(preset.color));
-                ImGui::ColorEdit3("Trail color", glm::value_ptr(preset.trailColor));
-                if (ImGui::Button("Paste into Add Sphere"))
+                ImGui::Text("Saved sphere presets: %d", static_cast<int>(spherePresets.size()));
+                ImGui::TextDisabled("Presets are temporary and remain available until cleared or the application closes.");
+                ImGui::Separator();
+
+                if (spherePresets.empty())
+                    ImGui::TextDisabled("No presets saved yet. Save an inspected sphere or an Add Sphere draft.");
+
+                for (size_t i = 0; i < spherePresets.size(); ++i)
                 {
-                    newBodyMass = preset.mass;
-                    newBodyPosition = preset.position;
-                    newBodyVelocity = preset.velocity;
-                    newBodyColor = preset.color;
-                    newBodyTrailColor = preset.trailColor;
-                    std::snprintf(newPresetLabel, sizeof(newPresetLabel), "%s", preset.label);
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("Delete preset"))
-                {
-                    spherePresets.erase(spherePresets.begin() + static_cast<std::ptrdiff_t>(i));
-                    ImGui::TreePop();
+                    ImGui::PushID(static_cast<int>(i));
+                    SpherePreset& preset = spherePresets[i];
+                    if (ImGui::TreeNode("preset", "%s", preset.label))
+                    {
+                        ImGui::InputText("Label", preset.label, IM_ARRAYSIZE(preset.label));
+                        ImGui::DragFloat("Mass", &preset.mass, 0.02f, 0.01f, 1000.0f);
+                        ImGui::DragFloat("Radius", &preset.radius, 0.01f, 0.01f, 100.0f);
+                        ImGui::DragFloat3("Position X/Y/Z", glm::value_ptr(preset.position), 0.02f);
+                        ImGui::DragFloat3("Velocity X/Y/Z", glm::value_ptr(preset.velocity), 0.02f);
+                        ImGui::ColorEdit3("Sphere color", glm::value_ptr(preset.color));
+                        ImGui::ColorEdit3("Trail color", glm::value_ptr(preset.trailColor));
+                        if (ImGui::Button("Paste into Add Sphere"))
+                        {
+                            newBodyMass = preset.mass;
+                            newBodyPosition = preset.position;
+                            newBodyVelocity = preset.velocity;
+                            newBodyColor = preset.color;
+                            newBodyTrailColor = preset.trailColor;
+                            std::snprintf(newPresetLabel, sizeof(newPresetLabel), "%s", preset.label);
+                        }
+                        ImGui::SameLine();
+                        if (ImGui::Button("Delete preset"))
+                        {
+                            spherePresets.erase(spherePresets.begin() + static_cast<std::ptrdiff_t>(i));
+                            ImGui::TreePop();
+                            ImGui::PopID();
+                            break;
+                        }
+                        ImGui::TreePop();
+                    }
                     ImGui::PopID();
-                    break;
                 }
-                ImGui::TreePop();
+
+                ImGui::Separator();
+                if (!spherePresets.empty())
+                {
+                    if (ImGui::Button("Delete all presets", ImVec2(-1.0f, 0.0f)))
+                        ImGui::OpenPopup("Clear scratchpad?");
+                }
+                if (ImGui::BeginPopupModal("Clear scratchpad?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+                {
+                    ImGui::Text("Delete every saved sphere preset? This cannot be undone.");
+                    if (ImGui::Button("Delete all", ImVec2(120.0f, 0.0f)))
+                    {
+                        spherePresets.clear();
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel", ImVec2(120.0f, 0.0f)))
+                        ImGui::CloseCurrentPopup();
+                    ImGui::EndPopup();
+                }
             }
-            ImGui::PopID();
+            ImGui::End();
         }
 
         ImGui::Separator();
